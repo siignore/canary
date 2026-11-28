@@ -11,8 +11,10 @@
 
 #ifndef USE_PRECOMPILED_HEADERS
 	#include <cstdint>
-	#include <memory>
 	#include <string>
+	#include <vector>
+	#include <memory>
+	#include <variant>
 #endif
 
 struct AccountInfo;

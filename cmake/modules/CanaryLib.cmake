@@ -16,6 +16,7 @@ if(BOOST_DI_INCLUDE_DIRS)
 endif()
 
 # Add source directories
+add_subdirectory(protobuf)
 add_subdirectory(account)
 add_subdirectory(config)
 add_subdirectory(creatures)
@@ -30,3 +31,9 @@ add_subdirectory(map)
 add_subdirectory(security)
 add_subdirectory(server)
 add_subdirectory(utils)
+
+# Link protobuf to the core target
+target_link_libraries(
+    ${CORE_TARGET_NAME}
+    PUBLIC protobuf
+)

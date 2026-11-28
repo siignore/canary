@@ -409,6 +409,7 @@ if(MSVC)
         /FS
         /Zf
         /EHsc
+        /utf-8
     )
 else()
     add_compile_options(

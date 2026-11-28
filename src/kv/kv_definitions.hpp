@@ -11,14 +11,6 @@
 
 class ValueWrapper;
 
-#ifndef USE_PRECOMPILED_HEADERS
-	#include <string>
-	#include <vector>
-	#include <memory>
-	#include <variant>
-	#include <parallel_hashmap/phmap.h>
-#endif
-
 using StringType = std::string;
 using BooleanType = bool;
 using IntType = int;

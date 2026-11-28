@@ -127,11 +127,11 @@ void PlayerFunctions::init(lua_State* L) {
 	Lua::registerMethod(L, "Player", "resetOldCharms", PlayerFunctions::luaPlayerResetOldCharms);
 	Lua::registerMethod(L, "Player", "isPlayer", PlayerFunctions::luaPlayerIsPlayer);
 
-	registerMethod("getStat", PlayerFunctions::luaPlayerGetStat);
-	registerMethod("setStat", PlayerFunctions::luaPlayerSetStat);
-	registerMethod("getUnspentStatPoints", PlayerFunctions::luaPlayerGetUnspentStatPoints);
-	registerMethod("addUnspentStatPoints", PlayerFunctions::luaPlayerAddUnspentStatPoints);
-	registerMethod("spendStatPoint", PlayerFunctions::luaPlayerSpendStatPoint);
+	Lua::registerMethod(L, "Player", "getStat", PlayerFunctions::luaPlayerGetStat);
+	Lua::registerMethod(L, "Player", "setStat", PlayerFunctions::luaPlayerSetStat);
+	Lua::registerMethod(L, "Player", "getUnspentStatPoints", PlayerFunctions::luaPlayerGetUnspentStatPoints);
+	Lua::registerMethod(L, "Player", "addUnspentStatPoints", PlayerFunctions::luaPlayerAddUnspentStatPoints);
+	Lua::registerMethod(L, "Player", "spendStatPoint", PlayerFunctions::luaPlayerSpendStatPoint);
 
 	Lua::registerMethod(L, "Player", "getGuid", PlayerFunctions::luaPlayerGetGuid);
 	Lua::registerMethod(L, "Player", "getIp", PlayerFunctions::luaPlayerGetIp);
