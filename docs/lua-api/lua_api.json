@@ -2166,10 +2166,7 @@
       },
       {
         "name": "startTrade",
-        "params": [
-          "player: Player",
-          "tradePartner: Player"
-        ],
+        "params": [],
         "return": "number|nil",
         "source": "src/lua/functions/map/house_functions.cpp"
       }
@@ -5906,6 +5903,14 @@
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
+        "name": "addUnspentStatPoints",
+        "params": [
+          "amount: number"
+        ],
+        "return": "boolean",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
         "name": "addWeaponExperience",
         "params": [
           "experience: number",
@@ -6659,6 +6664,14 @@
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
+        "name": "getStat",
+        "params": [
+          "statName: string"
+        ],
+        "return": "number",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
         "name": "getStorageValue",
         "params": [
           "key: number"
@@ -6700,6 +6713,12 @@
         "name": "getTransferableCoins",
         "params": [],
         "return": "number|nil",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
+        "name": "getUnspentStatPoints",
+        "params": [],
+        "return": "number",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
@@ -7720,6 +7739,15 @@
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {
+        "name": "setStat",
+        "params": [
+          "statName: string",
+          "value: number"
+        ],
+        "return": "boolean",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
         "name": "setStorageValue",
         "params": [
           "key: number",
@@ -7793,6 +7821,15 @@
           "length?: number"
         ],
         "return": "boolean|nil",
+        "source": "src/lua/functions/creatures/player/player_functions.cpp"
+      },
+      {
+        "name": "spendStatPoint",
+        "params": [
+          "statName: string",
+          "amount: number"
+        ],
+        "return": "boolean",
         "source": "src/lua/functions/creatures/player/player_functions.cpp"
       },
       {

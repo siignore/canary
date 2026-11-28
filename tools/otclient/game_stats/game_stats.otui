@@ -1,0 +1,92 @@
+AttributeSeparator < HorizontalSeparator
+  margin-bottom: 5
+
+AttributeRow < UIWidget
+  height: 14
+  margin-bottom: 4
+  phantom: false
+
+  Label
+    id: name
+    font: verdana-11px-monochrome
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    text-auto-resize: true
+    color: #C0C0C0
+    phantom: true
+
+  Button
+    id: add
+    !text: '+'
+    font: verdana-11px-monochrome
+    width: 14
+    height: 14
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    visible: false
+
+  Label
+    id: value
+    font: verdana-11px-monochrome
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 50
+    text-align: right
+    color: #C0C0C0
+    phantom: true
+
+AttributePointsRow < UIWidget
+  height: 14
+  margin-bottom: 6
+  phantom: false
+
+  Label
+    id: name
+    font: verdana-11px-monochrome
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    text-auto-resize: true
+    color: #ffd700
+    !text: tr('Unspent Points')
+    phantom: true
+
+  Label
+    id: value
+    font: verdana-11px-monochrome
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 50
+    text-align: right
+    color: #ffd700
+    phantom: true
+
+AttributeBonusHeader < Label
+  height: 14
+  margin-bottom: 4
+  font: verdana-11px-monochrome
+  color: #ffd700
+  !text: tr('Attribute Bonuses')
+
+AttributeBonusRow < UIWidget
+  height: 14
+  margin-bottom: 4
+  phantom: false
+
+  Label
+    id: name
+    font: verdana-11px-monochrome
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    text-auto-resize: true
+    color: #C0C0C0
+    phantom: true
+
+  Label
+    id: value
+    font: verdana-11px-monochrome
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 80
+    text-align: right
+    color: #C0C0C0
+    phantom: true

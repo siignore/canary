@@ -620,14 +620,13 @@ int PlayerFunctions::luaPlayerSpendStatPoint(lua_State* L) {
     const std::string stat = Lua::getString(L, 2);
     const uint32_t amount = Lua::getNumber<uint32_t>(L, 3);
 
-    bool result = player->spendStatPoint(stat, amount);
-    lua_pushboolean(L, result);
+	const bool result = player->spendStatPoint(stat, amount);
+	if (result) {
+		player->sendStats(); // Update client
+	}
 
-	if (player->spendStatPoint(stat, amount)) {
-        player->sendStats();  // Update client
-        return 1;
-    }
-    return 0;
+	Lua::pushBoolean(L, result);
+	return 1;
 }
 
 int PlayerFunctions::luaPlayerSendInventory(lua_State* L) {

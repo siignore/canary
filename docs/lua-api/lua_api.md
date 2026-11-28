@@ -1429,7 +1429,7 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/map/house_functions.cpp`
 
-#### `House:startTrade(player: Player, tradePartner: Player)`
+#### `House:startTrade()`
 
 - Returns: `number|nil`
 - Source: `src/lua/functions/map/house_functions.cpp`
@@ -3940,6 +3940,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
+#### `Player:addUnspentStatPoints(amount: number)`
+
+- Returns: `boolean`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
 #### `Player:addWeaponExperience(experience: number, itemId: number)`
 
 - Returns: `boolean`
@@ -4490,6 +4495,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `number|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
+#### `Player:getStat(statName: string)`
+
+- Returns: `number`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
 #### `Player:getStorageValue(key: number)`
 
 - Returns: `number|nil`
@@ -4523,6 +4533,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 #### `Player:getTransferableCoins()`
 
 - Returns: `number|nil`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
+#### `Player:getUnspentStatPoints()`
+
+- Returns: `number`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
 #### `Player:getVipDays()`
@@ -5170,6 +5185,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 - Returns: `boolean|nil`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
+#### `Player:setStat(statName: string, value: number)`
+
+- Returns: `boolean`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
 #### `Player:setStorageValue(key: number, value: number)`
 
 - Returns: `boolean|nil`
@@ -5213,6 +5233,11 @@ C++ Lua binding handlers and registration lines can override inferred signatures
 #### `Player:showTextDialog(idOrNameOrUserdata: number|string|Item, text?: string, canWrite?: boolean, length?: number)`
 
 - Returns: `boolean|nil`
+- Source: `src/lua/functions/creatures/player/player_functions.cpp`
+
+#### `Player:spendStatPoint(statName: string, amount: number)`
+
+- Returns: `boolean`
 - Source: `src/lua/functions/creatures/player/player_functions.cpp`
 
 #### `Player:takeScreenshot(screenshotType: any)`

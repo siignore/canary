@@ -1176,10 +1176,8 @@ function House:setHouseOwner(guid, updateDatabase) end
 ---@return boolean|nil
 function House:setNewOwnerGuid(guid, updateDatabase) end
 
----@param player Player
----@param tradePartner Player
 ---@return number|nil
-function House:startTrade(player, tradePartner) end
+function House:startTrade() end
 
 ---@class Imbuement
 ---@operator eq(Imbuement):boolean
@@ -3142,6 +3140,10 @@ function Player:addTitle(id) end
 ---@return boolean|nil
 function Player:addTransferableCoins(coins) end
 
+---@param amount number
+---@return boolean
+function Player:addUnspentStatPoints(amount) end
+
 ---@param experience number
 ---@param itemId number
 ---@return boolean
@@ -3527,6 +3529,10 @@ function Player:getStashCount() end
 ---@return number|nil
 function Player:getStashItemCount(itemId) end
 
+---@param statName string
+---@return number
+function Player:getStat(statName) end
+
 ---@param key number
 ---@return number|nil
 function Player:getStorageValue(key) end
@@ -3548,6 +3554,9 @@ function Player:getTown() end
 
 ---@return number|nil
 function Player:getTransferableCoins() end
+
+---@return number
+function Player:getUnspentStatPoints() end
 
 ---@return boolean|number
 function Player:getVipDays() end
@@ -4077,6 +4086,11 @@ function Player:setStamina(stamina) end
 ---@return boolean|nil
 function Player:setStaminaXpBoost(value) end
 
+---@param statName string
+---@param value number
+---@return boolean
+function Player:setStat(statName, value) end
+
 ---@param key number
 ---@param value number
 ---@return boolean|nil
@@ -4116,6 +4130,11 @@ function Player:setXpBoostTime(timeLeft) end
 ---@param length? number
 ---@return boolean|nil
 function Player:showTextDialog(idOrNameOrUserdata, text, canWrite, length) end
+
+---@param statName string
+---@param amount number
+---@return boolean
+function Player:spendStatPoint(statName, amount) end
 
 ---@param screenshotType any
 ---@return boolean|nil

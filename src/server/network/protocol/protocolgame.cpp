@@ -5302,13 +5302,12 @@ void ProtocolGame::sendStats() {
 	}
 
 	NetworkMessage msg;
-    AddPlayerStats(msg);
-    writeToOutputBuffer(msg);
-    
-    // Send attribute stats too
-    NetworkMessage attrMsg;
-    AddPlayerAttributeStats(attrMsg);
-    writeToOutputBuffer(attrMsg);
+	AddPlayerStats(msg);
+	writeToOutputBuffer(msg);
+
+	// NOTE: AddPlayerAttributeStats (custom opcode 0xA5) is not sent here: the official
+	// client does not know it (0xA5 is a spell-group cooldown there) and drops the connection.
+	// Only send it to a custom client that implements the opcode.
 }
 
 void ProtocolGame::sendBasicData() {
