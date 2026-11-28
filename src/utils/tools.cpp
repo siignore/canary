@@ -1597,6 +1597,9 @@ const char* getReturnMessage(ReturnValue value) {
 		case RETURNVALUE_NOTENOUGHFISHLEVEL:
 			return "You do not have enough fishing level";
 
+		case RETURNVALUE_EQUIPREQUIREMENTSNOTMET:
+			return "You do not meet the requirements to equip this item. Look at it to see them.";
+
 		case RETURNVALUE_NOTPOSSIBLE:
 			return "Sorry, not possible.";
 

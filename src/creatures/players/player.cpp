@@ -4814,6 +4814,12 @@ ReturnValue Player::queryAdd(int32_t index, const std::shared_ptr<Thing> &thing,
 		if (!g_moveEvents().onPlayerEquip(getPlayer(), item, static_cast<Slots_t>(index), true)) {
 			return RETURNVALUE_CANNOTBEDRESSED;
 		}
+
+		// Scripted equipment requirements (attributes, proficiencies); see data/libs/functions/equipment_requirements.lua.
+		// Must stay silent: queryAdd also runs for probing moves, so scripts explain requirements on look instead.
+		if (!hasFlag(PlayerFlags_t::IgnoreWeaponCheck) && !g_callbacks().checkCallback(EventCallback_t::playerOnEquipCheck, getPlayer(), item, static_cast<int32_t>(index))) {
+			return RETURNVALUE_EQUIPREQUIREMENTSNOTMET;
+		}
 	}
 
 	return ret;

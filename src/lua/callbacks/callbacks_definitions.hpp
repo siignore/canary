@@ -60,6 +60,7 @@ enum class EventCallback_t : uint16_t {
 	playerOnKill,
 	playerOnLoginComplete,
 	playerOnThink,
+	playerOnEquipCheck,
 	// Monster
 	monsterOnDropLoot,
 	monsterPostDropLoot,

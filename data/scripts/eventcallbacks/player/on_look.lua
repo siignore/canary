@@ -32,6 +32,14 @@ local function handleItemDescription(inspectedThing, lookDistance, player)
 			return "You see rush wood."
 		end
 	end
+	-- Classless mode: list attribute/proficiency requirements (data/libs/functions/equipment_requirements.lua).
+	if EquipmentRequirements then
+		local requirements = EquipmentRequirements.describe(player, inspectedThing:getType())
+		if requirements ~= "" then
+			descriptionText = descriptionText .. "\n" .. requirements
+		end
+	end
+
 	if isSpecialItem(inspectedThing.itemid) then
 		local itemCharges = inspectedThing:getCharges()
 		if itemCharges > 0 then
