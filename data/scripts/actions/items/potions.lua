@@ -80,8 +80,16 @@ function flaskPotion.onUse(player, item, fromPosition, target, toPosition, isHot
 	end
 
 	local potion = potions[item:getId()]
-	if not player:getGroup():getAccess() and (potion.level and player:getLevel() < potion.level or potion.vocations and not table.contains(potion.vocations, player:getVocation():getBaseId())) then
-		player:say(potion.description, MESSAGE_POTION)
+	-- Classless mode: potions keep their level requirement but anyone may drink them.
+	local classless = configManager.getBoolean(configKeys.CLASSLESS_MODE)
+	local vocationBlocked = not classless and potion.vocations and not table.contains(potion.vocations, player:getVocation():getBaseId())
+	local levelBlocked = potion.level and player:getLevel() < potion.level
+	if not player:getGroup():getAccess() and (levelBlocked or vocationBlocked) then
+		if classless then
+			player:say(string.format("Only adventurers of level %d or above may drink this fluid.", potion.level), MESSAGE_POTION)
+		else
+			player:say(potion.description, MESSAGE_POTION)
+		end
 		return true
 	end
 

@@ -6,6 +6,33 @@ local config = {
 		},
 	},
 
+	-- Classless mode: one of each weapon family so new players can try every playstyle.
+	[VOCATION.ID.ADVENTURER] = {
+		items = {
+			{ 7774, 1 }, -- jagged sword
+			{ 3425, 1 }, -- dwarven shield
+			{ 3359, 1 }, -- brass armor
+			{ 3354, 1 }, -- brass helmet
+			{ 3372, 1 }, -- brass legs
+			{ 3552, 1 }, -- leather boots
+			{ 3572, 1 }, -- scarf
+		},
+
+		container = {
+			{ 7773, 1 }, -- steel axe
+			{ 3327, 1 }, -- daramanian mace
+			{ 3350, 1 }, -- bow
+			{ 3447, 50 }, -- 50 arrows
+			{ 3074, 1 }, -- wand of vortex
+			{ 3066, 1 }, -- snakebite rod
+			{ 3059, 1 }, -- spellbook
+			{ 3003, 1 }, -- rope
+			{ 5710, 1 }, -- light shovel
+			{ 266, 5 }, -- health potion
+			{ 268, 5 }, -- mana potion
+		},
+	},
+
 	[VOCATION.ID.SORCERER] = {
 		items = {
 			{ 3059, 1 }, -- spellbook

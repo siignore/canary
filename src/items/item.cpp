@@ -37,6 +37,16 @@ Items Item::items;
 namespace {
 	using DescriptionList = std::vector<std::pair<std::string, std::string>>;
 
+	// In classless mode vocation requirements are not enforced, so they are not shown either.
+	const std::string &displayedVocationString(const ItemType &it) {
+		static const std::string empty;
+		return g_configManager().getBoolean(CLASSLESS_MODE) ? empty : it.vocationString;
+	}
+
+	uint32_t displayedWieldInfo(const ItemType &it) {
+		return g_configManager().getBoolean(CLASSLESS_MODE) ? (it.wieldInfo & ~WIELDINFO_VOCREQ) : it.wieldInfo;
+	}
+
 	void appendProtectionDescription(const ItemType &it, DescriptionList &descriptions, std::ostringstream &ss) {
 		ss.str("");
 		bool protection = false;
@@ -2046,8 +2056,8 @@ Item::getDescriptions(const ItemType &it, const std::shared_ptr<Item> &item /*= 
 			descriptions.emplace_back("Required Magic Level", std::to_string(it.minReqMagicLevel));
 		}
 
-		if (!it.vocationString.empty()) {
-			descriptions.emplace_back("Professions", it.vocationString);
+		if (!displayedVocationString(it).empty()) {
+			descriptions.emplace_back("Professions", displayedVocationString(it));
 		}
 
 		// Missing Tradeable Conditions
@@ -2242,8 +2252,8 @@ Item::getDescriptions(const ItemType &it, const std::shared_ptr<Item> &item /*= 
 			descriptions.emplace_back("Required Magic Level", std::to_string(it.minReqMagicLevel));
 		}
 
-		if (!it.vocationString.empty()) {
-			descriptions.emplace_back("Professions", it.vocationString);
+		if (!displayedVocationString(it).empty()) {
+			descriptions.emplace_back("Professions", displayedVocationString(it));
 		}
 
 		// Missing Tradeable Conditions
@@ -3268,26 +3278,26 @@ std::string Item::getDescription(const ItemType &it, int32_t lookDistance, const
 		}
 	}
 
-	if (it.wieldInfo != 0) {
+	if (const auto wieldInfo = displayedWieldInfo(it); wieldInfo != 0) {
 		s << std::endl
 		  << "It can only be wielded properly by ";
 
-		if (it.wieldInfo & WIELDINFO_PREMIUM) {
+		if (wieldInfo & WIELDINFO_PREMIUM) {
 			s << "premium ";
 		}
 
-		if (!it.vocationString.empty()) {
-			s << it.vocationString;
+		if (!displayedVocationString(it).empty()) {
+			s << displayedVocationString(it);
 		} else {
 			s << "players";
 		}
 
-		if (it.wieldInfo & WIELDINFO_LEVEL) {
+		if (wieldInfo & WIELDINFO_LEVEL) {
 			s << " of level " << it.minReqLevel << " or higher";
 		}
 
-		if (it.wieldInfo & WIELDINFO_MAGLV) {
-			if (it.wieldInfo & WIELDINFO_LEVEL) {
+		if (wieldInfo & WIELDINFO_MAGLV) {
+			if (wieldInfo & WIELDINFO_LEVEL) {
 				s << " and";
 			} else {
 				s << " of";

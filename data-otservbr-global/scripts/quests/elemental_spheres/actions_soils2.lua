@@ -22,7 +22,12 @@ function elementalSpheresSoils2.onUse(player, item, fromPosition, target, toPosi
 		return false
 	end
 
-	if spheres[item.itemid] ~= player:getVocation():getBaseId() then
+	-- Classless Adventurers may use any soil; it counts for the route that soil belongs to.
+	local route = player:getVocation():getBaseId()
+	if not globalTable[route] then
+		route = spheres[item.itemid]
+	end
+	if spheres[item.itemid] ~= route then
 		return false
 	end
 
@@ -32,7 +37,7 @@ function elementalSpheresSoils2.onUse(player, item, fromPosition, target, toPosi
 	end
 
 	toPosition:sendMagicEffect(CONST_ME_PURPLEENERGY)
-	Game.setStorageValue(globalTable[player:getVocation():getBaseId()], 1)
+	Game.setStorageValue(globalTable[route], 1)
 	item:remove(1)
 	return true
 end

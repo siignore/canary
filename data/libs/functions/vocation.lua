@@ -11,6 +11,7 @@ VOCATION = {
 		ELITE_KNIGHT = 8,
 		MONK = 9,
 		EXALTED_MONK = 10,
+		ADVENTURER = 11, -- classless mode (config classlessMode)
 	},
 	CLIENT_ID = {
 		NONE = 0,
@@ -32,6 +33,7 @@ VOCATION = {
 		PALADIN = 3,
 		KNIGHT = 4,
 		MONK = 9,
+		ADVENTURER = 11,
 	},
 }
 

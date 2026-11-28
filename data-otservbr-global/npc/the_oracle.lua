@@ -137,7 +137,9 @@ local function creatureSayCallback(npc, creature, type, message)
 	elseif npcHandler:getTopic(playerId) == 3 then
 		if MsgContains(message, "yes") then
 			npcHandler:say("SO BE IT!", npc, creature)
-			player:setVocation(Vocation(vocation[playerId]))
+			-- Classless mode: the chosen "vocation" is flavour only; everyone leaves as an Adventurer
+			local chosenVocation = configManager.getBoolean(configKeys.CLASSLESS_MODE) and VOCATION.ID.ADVENTURER or vocation[playerId]
+			player:setVocation(Vocation(chosenVocation))
 			player:setTown(Town(town[playerId]))
 			player:getPosition():sendMagicEffect(CONST_ME_TELEPORT)
 			player:teleportTo(Town(town[playerId]):getTemplePosition())

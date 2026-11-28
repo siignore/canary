@@ -21,6 +21,10 @@ Dawnport = {
 -- Change player vocation, converts magic level and skills between vocations and set proper stats
 -- Used in dawnport vocation trial, Oressa and Inigo NPCs
 function Player.changeVocation(self, newVocationId)
+	-- Classless mode: everyone stays an Adventurer (Dawnport trial tiles, Oressa, Inigo)
+	if configManager.getBoolean(configKeys.CLASSLESS_MODE) and newVocationId ~= VOCATION.ID.ADVENTURER then
+		return false
+	end
 	-- Skip if change to same vocation
 	if self:getVocation():getId() == newVocationId then
 		return false

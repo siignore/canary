@@ -8,6 +8,11 @@ local config = {
 local elementalSpheresMachine1 = Action()
 function elementalSpheresMachine1.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 	local destination = config[player:getVocation():getBaseId()]
+	if not destination then
+		-- Classless Adventurers have no vocation route: send them to a random one of the four.
+		local routes = { VOCATION.BASE_ID.SORCERER, VOCATION.BASE_ID.DRUID, VOCATION.BASE_ID.PALADIN, VOCATION.BASE_ID.KNIGHT }
+		destination = config[routes[math.random(#routes)]]
+	end
 	if table.contains({ 842, 843 }, item.itemid) then
 		local gemCount = player:getStorageValue(Storage.Quest.U8_2.ElementalSpheres.MachineGemCount)
 		if table.contains({ 33268, 33269 }, toPosition.x) and toPosition.y == 31830 and toPosition.z == 10 and gemCount >= 20 then

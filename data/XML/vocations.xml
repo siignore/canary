@@ -147,4 +147,19 @@
 		<gem quality="1" name="spiritualist gem" />
 		<gem quality="2" name="greater spiritualist gem" />
 	</vocation>
+	<!-- Classless "Adventurer" (requires classlessMode = true in config.lua).
+	     Balanced between the classic vocations; builds come from the attribute system
+	     (data/libs/functions/player_stats.lua). Not promotable: fromvoc points to itself. -->
+	<vocation id="11" clientid="0" baseid="11" name="Adventurer" description="an adventurer" magicshield="0" gaincap="20" gainhp="10" gainmana="10" gainhpticks="6000" gainhpamount="1" gainmanaticks="4000" gainmanaamount="2" manamultiplier="1.4" attackspeed="2000" basespeed="110" soulmax="200" gainsoulticks="15000" fromvoc="11">
+		<formula meleeDamage="1.0" distDamage="1.0" defense="1.0" armor="1.0" />
+		<mitigation multiplier="1.28" primaryShield="2.05" secondaryShield="1.2" />
+		<pvp damageReceivedMultiplier="1.0" damageDealtMultiplier ="1.0"/>
+		<skill id="0" multiplier="1.2" /> <!-- fist -->
+		<skill id="1" multiplier="1.2" /> <!-- club -->
+		<skill id="2" multiplier="1.2" /> <!-- sword -->
+		<skill id="3" multiplier="1.2" /> <!-- axe -->
+		<skill id="4" multiplier="1.4" /> <!-- distance -->
+		<skill id="5" multiplier="1.2" /> <!-- shielding -->
+		<skill id="6" multiplier="1.1" /> <!-- fishing -->
+	</vocation>
 </vocations>

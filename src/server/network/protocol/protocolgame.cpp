@@ -7665,7 +7665,7 @@ void ProtocolGame::sendMarketDetail(uint16_t itemId, uint8_t tier) {
 		msg.add<uint16_t>(0x00);
 	}
 
-	msg.addString(it.vocationString);
+	msg.addString(g_configManager().getBoolean(CLASSLESS_MODE) ? std::string() : it.vocationString);
 	msg.addString(it.runeSpellName);
 
 	if (it.abilities) {

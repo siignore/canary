@@ -36,6 +36,7 @@ local CONDITION_BY_VOCATION_BASE_ID = {
 	[3] = paladinCondition,
 	[4] = knightCondition,
 	[9] = monkCondition,
+	[VOCATION.BASE_ID.ADVENTURER] = sorcererCondition, -- classless: generic +5% damage dealt
 }
 
 function onTargetCreature(creature, target)

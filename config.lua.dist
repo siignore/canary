@@ -482,6 +482,11 @@ allowWalkthrough = true
 coinPacketSize = 25
 coinImagesURL = "http://127.0.0.1/images/store/"
 classicAttackSpeed = false
+
+-- Classless mode (sandbox RPG): every character is an "Adventurer" (vocation 11 in vocations.xml).
+-- NOTE: when enabled, vocation requirements on spells, runes, weapons and equipment are ignored,
+-- vocation text is hidden from item descriptions, and characters are converted to Adventurer on login.
+classlessMode = false
 showScriptsLogInConsole = false
 luaStartupLoadTelemetry = false
 luaScriptBytecodeCache = true

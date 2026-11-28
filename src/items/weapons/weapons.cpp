@@ -166,7 +166,7 @@ int32_t Weapon::playerWeaponCheck(const std::shared_ptr<Player> &player, const s
 			return 0;
 		}
 
-		if (!vocWeaponMap.empty() && !vocWeaponMap.contains(player->getVocationId())) {
+		if (!vocWeaponMap.empty() && !vocWeaponMap.contains(player->getVocationId()) && !g_configManager().getBoolean(CLASSLESS_MODE)) {
 			return 0;
 		}
 

@@ -574,7 +574,7 @@ bool Spell::playerSpellCheck(const std::shared_ptr<Player> &player) const {
 				g_game().addMagicEffect(player->getPosition(), CONST_ME_POFF);
 				return false;
 			}
-		} else if (!vocSpellMap.empty() && !vocSpellMap.contains(player->getVocationId()) && player->getGroup()->id < GROUP_TYPE_GAMEMASTER) {
+		} else if (!vocSpellMap.empty() && !vocSpellMap.contains(player->getVocationId()) && player->getGroup()->id < GROUP_TYPE_GAMEMASTER && !g_configManager().getBoolean(CLASSLESS_MODE)) {
 			player->sendCancelMessage(RETURNVALUE_YOURVOCATIONCANNOTUSETHISSPELL);
 			g_game().addMagicEffect(player->getPosition(), CONST_ME_POFF);
 			return false;
@@ -1434,7 +1434,7 @@ bool InstantSpell::canCast(const std::shared_ptr<Player> &player) const {
 			return true;
 		}
 	} else {
-		if (vocSpellMap.empty() || vocSpellMap.contains(player->getVocationId())) {
+		if (vocSpellMap.empty() || vocSpellMap.contains(player->getVocationId()) || g_configManager().getBoolean(CLASSLESS_MODE)) {
 			return true;
 		}
 	}

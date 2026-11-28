@@ -8,7 +8,7 @@ function familiarOnDeath.onDeath(creature, corpse, lasthitkiller, mostdamagekill
 
 	local vocation = FAMILIAR_ID[player:getVocation():getBaseId()]
 
-	if table.contains(vocation, creature:getName()) then
+	if vocation and table.contains(vocation, creature:getName()) then
 		player:kv():set("familiar-summon-time", os.time())
 		for sendMessage = 1, #FAMILIAR_TIMER do
 			stopEvent(player:getStorageValue(FAMILIAR_TIMER[sendMessage].storage))

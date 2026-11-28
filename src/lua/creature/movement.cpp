@@ -10,6 +10,7 @@
 #include "lua/creature/movement.hpp"
 
 #include "lib/di/container.hpp"
+#include "config/configmanager.hpp"
 #include "creatures/combat/combat.hpp"
 #include "creatures/combat/condition.hpp"
 #include "creatures/players/player.hpp"
@@ -526,7 +527,7 @@ uint32_t MoveEvent::EquipItem(const std::shared_ptr<MoveEvent> &moveEvent, const
 		}
 
 		const std::map<uint16_t, bool> &vocEquipMap = moveEvent->getVocEquipMap();
-		if (!vocEquipMap.empty() && !vocEquipMap.contains(player->getVocationId())) {
+		if (!vocEquipMap.empty() && !vocEquipMap.contains(player->getVocationId()) && !g_configManager().getBoolean(CLASSLESS_MODE)) {
 			return 0;
 		}
 	}
