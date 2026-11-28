@@ -1,0 +1,38 @@
+diff --git a/modules/game_proficiency/proficiency.lua b/modules/game_proficiency/proficiency.lua
+index 28a33e4..3eebf57 100644
+--- a/modules/game_proficiency/proficiency.lua
++++ b/modules/game_proficiency/proficiency.lua
+@@ -108,7 +108,8 @@ local function getPlayerWheelVocation()
+     end
+ 
+     if translateWheelVocation then
+-        return translateWheelVocation(player:getVocation())
++        -- Unknown vocations (e.g. a classless server's vocation 0) translate to nil or "None".
++        return tonumber(translateWheelVocation(player:getVocation())) or 0
+     end
+ 
+     local vocation = player:getVocation()
+@@ -132,8 +133,13 @@ local function vocationBit(vocation)
+     return 2 ^ (vocation - 1)
+ end
+ 
++-- Classless servers (Canary fork "Adventurer") send client vocation 0: every weapon is usable.
++local function isClasslessVocation(vocation)
++    return vocation == 0
++end
++
+ local function vocationRestrictionMatches(restrictVocation, playerVocation)
+-    if not restrictVocation or restrictVocation == 0 then
++    if not restrictVocation or restrictVocation == 0 or isClasslessVocation(playerVocation) then
+         return true
+     end
+ 
+@@ -153,7 +159,7 @@ end
+ 
+ local function categoryMatchesPlayerVocation(category)
+     local requiredMask = WeaponCategoryVocation and WeaponCategoryVocation[category] or 0
+-    if requiredMask == 0 then
++    if requiredMask == 0 or isClasslessVocation(getPlayerWheelVocation()) then
+         return true
+     end
+ 

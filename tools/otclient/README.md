@@ -42,3 +42,12 @@ They talk over extended opcode `201`:
 ### Install
 
 Copy the `game_jobs` folder into your OTClient `mods/` folder and restart OTClient.
+
+## Patches for stock OTClient modules
+
+Some stock OTClient modules assume the classic vocations. Apply these from the OTClient folder
+(`git apply <path-to-canary>/tools/otclient/patches/<file>`) after cloning or updating OTClient:
+
+| Patch | Fixes |
+|---|---|
+| `game_proficiency-classless.patch` | Weapon Proficiency showed "Perks are inactive because you don't meet the requirements to use this weapon" for the classless Adventurer (client vocation 0). Perks were always active on the server; only the client's vocation check was wrong. |
