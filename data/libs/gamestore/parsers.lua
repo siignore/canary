@@ -60,8 +60,14 @@ local function parseRequestStoreOffersTail(oldProtocol, msg)
 		return
 	end
 
-	msg:getByte()
-	msg:getByte()
+	-- Sort order and service type. The official client always sends them, but OTClient omits them
+	-- for some requests (premium/boost, useful things), so only read what is there.
+	for _ = 1, 2 do
+		if msg:getUnreadBytes() < 1 then
+			return
+		end
+		msg:getByte()
+	end
 end
 
 local function onRecvbyte(player, msg, byte)
