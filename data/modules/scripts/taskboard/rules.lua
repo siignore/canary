@@ -641,7 +641,9 @@ return function(api)
 	end
 
 	function rules.onMonsterKilled(player, raceId, monster)
-		if not api.isEnabled() or not player or tonumber(raceId) == nil or not api.isTaskboardEligible(player) then
+		raceId = tonumber(raceId)
+		-- Monsters without a bestiary entry (summons, quest and event creatures) report race id 0.
+		if not api.isEnabled() or not player or not raceId or raceId <= 0 or not api.isTaskboardEligible(player) then
 			return
 		end
 		clearPendingFinalLootBonus(player, monster)

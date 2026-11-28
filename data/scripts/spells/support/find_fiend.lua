@@ -78,7 +78,8 @@ function spell.onCastSpell(creature, variant)
 
 	local monsterType = target:getType()
 	local stringLevel = "Unknown"
-	if monsterType and creature:isMonsterBestiaryUnlocked(monsterType:raceId()) then
+	-- Monsters without a bestiary entry have race id 0; the bestiary lookup rejects it with an error.
+	if monsterType and monsterType:raceId() > 0 and creature:isMonsterBestiaryUnlocked(monsterType:raceId()) then
 		local bestiaryKillsAmount = monsterType:BestiarytoKill()
 		if bestiaryKillsAmount >= 5 and bestiaryKillsAmount <= 25 then
 			stringLevel = "Harmless"
