@@ -1,0 +1,12 @@
+Module
+  name: game_jobs
+  description: Jobs and crafting windows (Canary jobs system)
+  author: Canary fork
+  website: https://github.com/siignore/canary
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1002
+  dependencies: [ game_interface, game_mainpanel ]
+  scripts: [ game_jobs ]
+  @onLoad: init()
+  @onUnload: terminate()

@@ -24,3 +24,21 @@ Players on the official client are unaffected: the server only sends these messa
 
 1. Copy the `game_stats` folder into your OTClient `mods/` folder (`<otclient>/mods/game_stats/`).
 2. Start OTClient and log in. The attributes appear in the Skills window (Alt+S) below Fishing.
+
+## game_jobs — jobs and crafting windows
+
+Shows the 14 jobs (level, progress, perks) and a crafting window with every recipe, its materials,
+success chance and station. Open the jobs window with **Ctrl+J** or the Jobs button in the main panel;
+**Crafting** (or `!craft`) scans for stations within 1 square and opens the crafting window.
+
+Server side: `data/libs/systems/jobs/` (engine and all tuning tables) and `data/scripts/systems/jobs.lua`.
+They talk over extended opcode `201`:
+
+| Direction | Message |
+|---|---|
+| client → server | `sync`, `craft:open`, `craft:<recipeId>:<amount>` (plain text) |
+| server → client | JSON `{ action = "jobs" \| "crafting" \| "result", ... }`, split into `S`/`P`/`E` chunks when large |
+
+### Install
+
+Copy the `game_jobs` folder into your OTClient `mods/` folder and restart OTClient.

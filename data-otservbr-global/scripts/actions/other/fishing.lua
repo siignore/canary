@@ -20,6 +20,13 @@ local elementals = {
 
 local useWorms = true
 
+-- Jobs: Fisher experience and bonus catches (data/libs/systems/jobs/gathering.lua).
+local function onCatch(player, itemId, rare)
+	if Jobs then
+		Jobs.Gathering.onCatch(player, itemId, rare)
+	end
+end
+
 local function refreeIceHole(position)
 	local iceHole = Tile(position):getItemById(7237)
 	if iceHole then
@@ -91,6 +98,7 @@ function fishing.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 			end
 		elseif math.random(100) <= math.min(math.max(10 + (player:getEffectiveSkillLevel(SKILL_FISHING) - 10) * 0.597, 10), 50) then
 			player:addItem(3578, 1)
+			onCatch(player, 3578, false)
 		end
 	end
 
@@ -119,19 +127,23 @@ function fishing.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 			if rareChance == 1 then
 				player:addItem(7158, 1)
 				player:addAchievementProgress("Exquisite Taste", 250)
+				onCatch(player, 7158, true)
 				return true
 			elseif rareChance <= 4 then
 				player:addItem(3580, 1)
 				player:addAchievementProgress("Exquisite Taste", 250)
+				onCatch(player, 3580, true)
 				return true
 			elseif rareChance <= 10 then
 				player:addItem(7159, 1)
 				player:addAchievementProgress("Exquisite Taste", 250)
+				onCatch(player, 7159, true)
 				return true
 			end
 		end
 		player:addItem(3578, 1)
 		player:addAchievementProgress("Here, Fishy Fishy!", 250)
+		onCatch(player, 3578, false)
 	end
 	return true
 end

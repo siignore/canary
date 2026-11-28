@@ -37,8 +37,12 @@ function destroy.onUse(player, item, fromPosition, target, toPosition, isHotkey)
 	return onDestroyItem(player, item, fromPosition, target, toPosition, isHotkey)
 end
 
+-- The axe (3274) and hatchet (3276) are registered by the jobs system (data/scripts/systems/jobs.lua),
+-- which chops trees and falls back to onDestroyItem.
 for id = 3264, 3292 do
-	destroy:id(id)
+	if id ~= 3274 and id ~= 3276 then
+		destroy:id(id)
+	end
 end
 for id = 3296, 3303 do
 	destroy:id(id)

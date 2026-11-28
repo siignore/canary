@@ -1,0 +1,163 @@
+JobRow < UIWidget
+  height: 40
+  focusable: true
+  background-color: alpha
+  $focus:
+    background-color: #ffffff22
+
+  Item
+    id: icon
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 3
+    virtual: true
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: icon.right
+    anchors.top: parent.top
+    margin-left: 6
+    margin-top: 5
+    text-auto-resize: true
+    color: #DFDFDF
+    phantom: true
+
+  Label
+    id: level
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 6
+    margin-top: 5
+    text-auto-resize: true
+    color: #C0C0C0
+    phantom: true
+
+  ProgressBar
+    id: progress
+    anchors.left: icon.right
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 6
+    margin-right: 6
+    margin-bottom: 6
+    height: 7
+    background-color: #44AD25
+    phantom: true
+
+PerkRow < Label
+  height: 16
+  margin-bottom: 2
+  text-auto-resize: false
+  color: #8F8F8F
+
+MainWindow
+  id: jobsWindow
+  !text: tr('Jobs')
+  size: 560 440
+
+  TextList
+    id: jobList
+    vertical-scrollbar: jobScrollBar
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.bottom: closeButton.top
+    margin-bottom: 8
+    padding: 1
+    width: 240
+    focusable: false
+
+  VerticalScrollBar
+    id: jobScrollBar
+    anchors.top: jobList.top
+    anchors.bottom: jobList.bottom
+    anchors.right: jobList.right
+    step: 40
+    pixels-scroll: true
+
+  Item
+    id: jobIcon
+    size: 32 32
+    anchors.left: jobList.right
+    anchors.top: parent.top
+    margin-left: 12
+    virtual: true
+
+  Label
+    id: jobName
+    anchors.left: jobIcon.right
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-left: 8
+    margin-top: 2
+    color: #FFFFFF
+
+  Label
+    id: jobLevel
+    anchors.left: jobIcon.right
+    anchors.top: jobName.bottom
+    anchors.right: parent.right
+    margin-left: 8
+    margin-top: 3
+    color: #C0C0C0
+
+  Label
+    id: jobDescription
+    anchors.left: jobIcon.left
+    anchors.right: parent.right
+    anchors.top: jobIcon.bottom
+    margin-top: 8
+    text-wrap: true
+    text-auto-resize: true
+    color: #C0C0C0
+
+  ProgressBar
+    id: jobProgress
+    anchors.left: jobIcon.left
+    anchors.right: parent.right
+    anchors.top: jobDescription.bottom
+    margin-top: 8
+    height: 14
+    background-color: #44AD25
+
+  HorizontalSeparator
+    id: perkSeparator
+    anchors.left: jobIcon.left
+    anchors.right: parent.right
+    anchors.top: jobProgress.bottom
+    margin-top: 10
+
+  Label
+    id: perkHeader
+    anchors.left: jobIcon.left
+    anchors.top: perkSeparator.bottom
+    margin-top: 6
+    text-auto-resize: true
+    color: #F2C94C
+    !text: tr('Perks')
+
+  ScrollablePanel
+    id: perkList
+    anchors.left: jobIcon.left
+    anchors.right: parent.right
+    anchors.top: perkHeader.bottom
+    anchors.bottom: closeButton.top
+    margin-top: 4
+    margin-bottom: 8
+    layout:
+      type: verticalBox
+
+  Button
+    id: craftingButton
+    !text: tr('Crafting')
+    width: 80
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+
+  Button
+    id: closeButton
+    !text: tr('Close')
+    width: 64
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom

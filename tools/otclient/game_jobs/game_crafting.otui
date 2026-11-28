@@ -1,0 +1,223 @@
+RecipeRow < UIWidget
+  height: 36
+  focusable: true
+  background-color: alpha
+  $focus:
+    background-color: #ffffff22
+
+  Item
+    id: icon
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 2
+    virtual: true
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: icon.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 6
+    margin-top: 3
+    margin-right: 4
+    phantom: true
+
+  Label
+    id: detail
+    anchors.left: icon.right
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 6
+    margin-bottom: 3
+    margin-right: 4
+    color: #8F8F8F
+    phantom: true
+
+MaterialRow < UIWidget
+  height: 34
+  margin-bottom: 2
+
+  Item
+    id: icon
+    size: 32 32
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    virtual: true
+
+  Label
+    id: text
+    anchors.left: icon.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+
+MainWindow
+  id: craftingWindow
+  !text: tr('Crafting')
+  size: 680 480
+
+  Label
+    id: stationLabel
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    color: #F2C94C
+
+  ComboBox
+    id: jobFilter
+    anchors.top: stationLabel.bottom
+    anchors.left: parent.left
+    width: 160
+    margin-top: 6
+    menu-scroll: true
+    menu-height: 200
+    menu-scroll-step: 20
+
+  CheckBox
+    id: craftableOnly
+    !text: tr('Craftable')
+    anchors.left: jobFilter.right
+    anchors.verticalCenter: jobFilter.verticalCenter
+    margin-left: 6
+    width: 80
+
+  TextList
+    id: recipeList
+    vertical-scrollbar: recipeScrollBar
+    anchors.top: jobFilter.bottom
+    anchors.left: parent.left
+    anchors.bottom: closeButton.top
+    margin-top: 6
+    margin-bottom: 8
+    padding: 1
+    width: 250
+    focusable: false
+
+  VerticalScrollBar
+    id: recipeScrollBar
+    anchors.top: recipeList.top
+    anchors.bottom: recipeList.bottom
+    anchors.right: recipeList.right
+    step: 36
+    pixels-scroll: true
+
+  Item
+    id: productIcon
+    size: 32 32
+    anchors.left: recipeList.right
+    anchors.top: recipeList.top
+    margin-left: 12
+    virtual: true
+
+  Label
+    id: productName
+    anchors.left: productIcon.right
+    anchors.right: parent.right
+    anchors.top: productIcon.top
+    margin-left: 8
+    margin-top: 2
+    color: #FFFFFF
+
+  Label
+    id: productJob
+    anchors.left: productIcon.right
+    anchors.right: parent.right
+    anchors.top: productName.bottom
+    margin-left: 8
+    margin-top: 3
+    color: #C0C0C0
+
+  Label
+    id: recipeInfo
+    anchors.left: productIcon.left
+    anchors.right: parent.right
+    anchors.top: productIcon.bottom
+    margin-top: 8
+    text-wrap: true
+    text-auto-resize: true
+    color: #C0C0C0
+
+  HorizontalSeparator
+    id: materialSeparator
+    anchors.left: productIcon.left
+    anchors.right: parent.right
+    anchors.top: recipeInfo.bottom
+    margin-top: 8
+
+  Label
+    id: materialHeader
+    anchors.left: productIcon.left
+    anchors.top: materialSeparator.bottom
+    margin-top: 6
+    text-auto-resize: true
+    color: #F2C94C
+    !text: tr('Materials')
+
+  ScrollablePanel
+    id: materialList
+    anchors.left: productIcon.left
+    anchors.right: parent.right
+    anchors.top: materialHeader.bottom
+    anchors.bottom: amountLabel.top
+    margin-top: 4
+    margin-bottom: 8
+    layout:
+      type: verticalBox
+
+  Label
+    id: amountLabel
+    !text: tr('Amount') .. ':'
+    anchors.left: productIcon.left
+    anchors.bottom: resultLabel.top
+    margin-bottom: 12
+    text-auto-resize: true
+
+  SpinBox
+    id: amount
+    anchors.left: amountLabel.right
+    anchors.verticalCenter: amountLabel.verticalCenter
+    margin-left: 6
+    width: 60
+    minimum: 1
+    maximum: 100
+
+  Button
+    id: craftButton
+    !text: tr('Craft')
+    width: 80
+    anchors.left: amount.right
+    anchors.verticalCenter: amountLabel.verticalCenter
+    margin-left: 8
+
+  Label
+    id: resultLabel
+    anchors.left: productIcon.left
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-bottom: 8
+    text-wrap: true
+    text-auto-resize: true
+
+  Button
+    id: refreshButton
+    !text: tr('Refresh')
+    width: 70
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+
+  Button
+    id: jobsButton
+    !text: tr('Jobs')
+    width: 60
+    anchors.left: refreshButton.right
+    anchors.bottom: parent.bottom
+    margin-left: 6
+
+  Button
+    id: closeButton
+    !text: tr('Close')
+    width: 64
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
