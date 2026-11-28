@@ -32,6 +32,7 @@
         "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/x64-windows/x64-windows/x64-windows",
         "VCPKG_BUILD_TYPE": "release",
         "BUILD_STATIC_LIBRARY": "OFF",
+        "VCPKG_MANIFEST_INSTALL": "OFF",
         "CANARY_BUILD_TESTS": "OFF",
         "VCPKG_PLATFORM_TOOLSET": "v145",
         "CMAKE_C_COMPILER": "cl.exe",

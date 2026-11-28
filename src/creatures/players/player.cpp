@@ -24,6 +24,7 @@
 #include "creatures/players/imbuements/imbuements.hpp"
 #include "creatures/players/storages/storages.hpp"
 #include "creatures/players/components/player_forge_history.hpp"
+#include "creatures/players/components/pvp/expert_pvp.hpp"
 #include "server/network/protocol/protocolgame.hpp"
 #include "enums/account_errors.hpp"
 #include "enums/account_group_type.hpp"
@@ -100,6 +101,23 @@ namespace {
 		}
 
 		return false;
+	}
+
+	[[nodiscard]] uint32_t appendMatchingItem(
+		const std::shared_ptr<Item> &item,
+		uint16_t itemId,
+		int32_t subType,
+		std::vector<std::shared_ptr<Item>> &itemList
+	) {
+		if (!item || item->getID() != itemId) {
+			return 0;
+		}
+
+		const auto itemCount = Item::countByType(item, subType);
+		if (itemCount > 0) {
+			itemList.push_back(item);
+		}
+		return itemCount;
 	}
 }
 
@@ -1043,7 +1061,12 @@ bool Player::hasSecureMode() const {
 }
 
 void Player::setParty(std::shared_ptr<Party> newParty) {
+	if (m_party == newParty) {
+		return;
+	}
+
 	m_party = std::move(newParty);
+	ExpertPvp::refreshAllVisibleSituationMarks();
 }
 
 std::shared_ptr<Party> Player::getParty() const {
@@ -1216,7 +1239,7 @@ void Player::addSkillAdvance(skills_t skill, uint64_t count) {
 		if (skill == SKILL_LEVEL) {
 			sendTakeScreenshot(SCREENSHOT_TYPE_LEVELUP);
 		} else {
-			sendTakeScreenshot(SCREENSHOT_TYPE_SKILLUP);
+			sendTakeScreenshot(SCREENSHOT_TYPE_SKILLUP, static_cast<uint8_t>(getCipbiaSkill(skill)), skills[skill].level);
 		}
 
 		g_creatureEvents().playerAdvance(static_self_cast<Player>(), skill, (skills[skill].level - 1), skills[skill].level);
@@ -1447,7 +1470,20 @@ bool Player::canWalkthrough(const std::shared_ptr<Creature> &creature) {
 
 	if (player) {
 		const auto &playerTile = player->getTile();
-		if (!playerTile || (!playerTile->hasFlag(TILESTATE_NOPVPZONE) && !playerTile->hasFlag(TILESTATE_PROTECTIONZONE) && player->getLevel() > static_cast<uint32_t>(g_configManager().getNumber(PROTECTION_LEVEL)) && g_game().getWorldType() != WORLD_TYPE_NO_PVP)) {
+		const bool legacyWalkthroughZone = playerTile && (playerTile->hasFlag(TILESTATE_NOPVPZONE) || playerTile->hasFlag(TILESTATE_PROTECTIONZONE) || player->getLevel() <= static_cast<uint32_t>(g_configManager().getNumber(PROTECTION_LEVEL)) || g_game().getWorldType() == WORLD_TYPE_NO_PVP);
+		if (!playerTile) {
+			return false;
+		}
+
+		if (!legacyWalkthroughZone && ExpertPvp::isEnabled()) {
+			const auto relation = ExpertPvp::classifyRelation(player, getPlayer());
+			const auto decision = ExpertPvp::canWalkThrough(relation.facts);
+			if (decision.handled) {
+				return decision.canWalkThrough;
+			}
+		}
+
+		if (!legacyWalkthroughZone) {
 			return false;
 		}
 
@@ -1495,7 +1531,16 @@ bool Player::canWalkthroughEx(const std::shared_ptr<Creature> &creature) const {
 	const auto &npc = creature->getNpc();
 	if (player) {
 		const auto &playerTile = player->getTile();
-		return playerTile && (playerTile->hasFlag(TILESTATE_NOPVPZONE) || playerTile->hasFlag(TILESTATE_PROTECTIONZONE) || player->getLevel() <= static_cast<uint32_t>(g_configManager().getNumber(PROTECTION_LEVEL)) || g_game().getWorldType() == WORLD_TYPE_NO_PVP);
+		const bool legacyWalkthroughZone = playerTile && (playerTile->hasFlag(TILESTATE_NOPVPZONE) || playerTile->hasFlag(TILESTATE_PROTECTIONZONE) || player->getLevel() <= static_cast<uint32_t>(g_configManager().getNumber(PROTECTION_LEVEL)) || g_game().getWorldType() == WORLD_TYPE_NO_PVP);
+		if (playerTile && !legacyWalkthroughZone && ExpertPvp::isEnabled()) {
+			const auto relation = ExpertPvp::classifyRelation(player, getPlayer());
+			const auto decision = ExpertPvp::canWalkThrough(relation.facts);
+			if (decision.handled) {
+				return decision.canWalkThrough;
+			}
+		}
+
+		return legacyWalkthroughZone;
 	} else if (npc) {
 		const auto &tile = npc->getTile();
 		const auto &houseTile = std::dynamic_pointer_cast<HouseTile>(tile);
@@ -2171,8 +2216,12 @@ void Player::sendPlayerVocation(const std::shared_ptr<Player> &player) const {
 }
 
 void Player::sendDistanceShoot(const Position &from, const Position &to, uint16_t type) const {
+	sendDistanceShoot(from, to, type, SourceEffect_t::OWN);
+}
+
+void Player::sendDistanceShoot(const Position &from, const Position &to, uint16_t type, SourceEffect_t source) const {
 	if (client) {
-		client->sendDistanceShoot(from, to, type);
+		client->sendDistanceShoot(from, to, type, source);
 	}
 }
 
@@ -2266,8 +2315,12 @@ void Player::sendGameNews() const {
 }
 
 void Player::sendMagicEffect(const Position &pos, uint16_t type) const {
+	sendMagicEffect(pos, type, SourceEffect_t::OWN);
+}
+
+void Player::sendMagicEffect(const Position &pos, uint16_t type, SourceEffect_t source) const {
 	if (client) {
-		client->sendMagicEffect(pos, type);
+		client->sendMagicEffect(pos, type, source);
 	}
 }
 
@@ -2958,6 +3011,10 @@ void Player::setNextWalkActionTask(const std::shared_ptr<Task> &task) {
 		walkTaskEvent = 0;
 	}
 
+	if (task) {
+		task->setLane(DispatcherLane::PlayerAction);
+		task->setProducerToken(getID());
+	}
 	walkTask = task;
 }
 
@@ -2968,7 +3025,13 @@ void Player::setNextWalkTask(const std::shared_ptr<Task> &task) {
 	}
 
 	if (task) {
+		task->setLane(DispatcherLane::PlayerWalk);
+		task->setProducerToken(getID());
 		nextStepEvent = g_dispatcher().scheduleEvent(task);
+		if (nextStepEvent == 0) {
+			sendCancelWalk();
+			return;
+		}
 		resetIdleTime();
 	}
 }
@@ -2984,7 +3047,13 @@ void Player::setNextActionTask(const std::shared_ptr<Task> &task, bool resetIdle
 	}
 
 	if (task) {
+		task->setLane(DispatcherLane::PlayerAction);
+		task->setProducerToken(getID());
 		actionTaskEvent = g_dispatcher().scheduleEvent(task);
+		if (actionTaskEvent == 0) {
+			sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+			return;
+		}
 		if (resetIdleTime) {
 			this->resetIdleTime();
 		}
@@ -2998,7 +3067,12 @@ void Player::setNextActionPushTask(const std::shared_ptr<Task> &task) {
 	}
 
 	if (task) {
+		task->setLane(DispatcherLane::PlayerAction);
+		task->setProducerToken(getID());
 		actionTaskEventPush = g_dispatcher().scheduleEvent(task);
+		if (actionTaskEventPush == 0) {
+			sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+		}
 	}
 }
 
@@ -3011,7 +3085,12 @@ void Player::setNextPotionActionTask(const std::shared_ptr<Task> &task) {
 	cancelPush();
 
 	if (task) {
+		task->setLane(DispatcherLane::PlayerAction);
+		task->setProducerToken(getID());
 		actionPotionTaskEvent = g_dispatcher().scheduleEvent(task);
+		if (actionPotionTaskEvent == 0) {
+			sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+		}
 		// resetIdleTime();
 	}
 }
@@ -3338,8 +3417,13 @@ void Player::updateImbuementTrackerStats() const {
 					player->m_pendingImbuementTrackerEventId = 0;
 					player->updateImbuementTrackerStats();
 				},
-				__FUNCTION__
+				__FUNCTION__,
+				DispatcherLane::PlayerAction,
+				getID()
 			);
+			if (m_pendingImbuementTrackerEventId == 0) {
+				m_hasPendingImbuementTrackerUpdate = false;
+			}
 		}
 		return;
 	}
@@ -3520,10 +3604,9 @@ void Player::addManaSpent(uint64_t amount) {
 		std::ostringstream ss;
 		ss << "You advanced to magic level " << magLevel << '.';
 		sendTextMessage(MESSAGE_EVENT_ADVANCE, ss.str());
-		sendTakeScreenshot(SCREENSHOT_TYPE_SKILLUP);
+		sendTakeScreenshot(SCREENSHOT_TYPE_SKILLUP, static_cast<uint8_t>(getCipbiaSkill(SKILL_MAGLEVEL)), magLevel);
 
 		g_creatureEvents().playerAdvance(static_self_cast<Player>(), SKILL_MAGLEVEL, magLevel - 1, magLevel);
-		sendTakeScreenshot(SCREENSHOT_TYPE_SKILLUP);
 
 		sendUpdateStats = true;
 		currReqMana = nextReqMana;
@@ -3963,6 +4046,8 @@ void Player::doAttacking(uint32_t interval) {
 					creature->checkCreatureAttack(true);
 				} }, __FUNCTION__
 		);
+		task->setLane(DispatcherLane::PlayerAction);
+		task->setProducerToken(getID());
 
 		if (!classicSpeed) {
 			setNextActionTask(task, false);
@@ -4184,10 +4269,12 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 			auto condition = *it;
 			// isSupress block to delete spells conditions (ensures that the player cannot, for example, reset the cooldown time of the familiar and summon several)
 			if (condition->isPersistent() && condition->isRemovableOnDeath()) {
+				const ConditionType_t type = condition->getType();
 				it = conditions.erase(it);
+				trackRemovedCondition(type);
 
 				condition->endCondition(static_self_cast<Player>());
-				onEndCondition(condition->getType());
+				onEndCondition(type);
 			} else {
 				++it;
 			}
@@ -4200,10 +4287,12 @@ void Player::death(const std::shared_ptr<Creature> &lastHitCreature) {
 		while (it != end) {
 			auto condition = *it;
 			if (condition->isPersistent()) {
+				const ConditionType_t type = condition->getType();
 				it = conditions.erase(it);
+				trackRemovedCondition(type);
 
 				condition->endCondition(static_self_cast<Player>());
-				onEndCondition(condition->getType());
+				onEndCondition(type);
 			} else {
 				++it;
 			}
@@ -4380,6 +4469,51 @@ std::shared_ptr<Item> Player::getCorpse(const std::shared_ptr<Creature> &lastHit
 	return corpse;
 }
 
+void Player::addPzLockTicks() {
+	if (hasFlag(PlayerFlags_t::NotGainInFight)) {
+		return;
+	}
+
+	const auto duration = static_cast<uint32_t>(g_configManager().getNumber(PZ_LOCKED));
+	const auto expiresAt = OTSYS_TIME() + duration;
+	if (pzLockOnlyUntil >= expiresAt) {
+		return;
+	}
+
+	pzLockOnlyUntil = expiresAt;
+	pzLocked = true;
+	sendIcons();
+	if (pzLockEventId != 0) {
+		g_dispatcher().stopEvent(pzLockEventId);
+	}
+
+	const auto &task = createPlayerTask(
+		duration,
+		[playerId = getID()] {
+			const auto &player = g_game().getPlayerByID(playerId);
+			if (!player) {
+				return;
+			}
+
+			player->pzLockEventId = 0;
+			if (player->hasCondition(CONDITION_INFIGHT) || player->pzLockOnlyUntil > OTSYS_TIME()) {
+				return;
+			}
+
+			player->pzLockOnlyUntil = 0;
+			if (player->pzLocked) {
+				player->pzLocked = false;
+				player->sendIcons();
+			}
+			if (player->getSkull() != SKULL_RED && player->getSkull() != SKULL_BLACK) {
+				player->setSkull(SKULL_NONE);
+			}
+		},
+		__FUNCTION__
+	);
+	pzLockEventId = g_dispatcher().scheduleEvent(task);
+}
+
 void Player::addInFightTicks(bool pzlock /*= false*/) {
 	wheel().checkAbilities();
 
@@ -4388,6 +4522,7 @@ void Player::addInFightTicks(bool pzlock /*= false*/) {
 	}
 
 	if (pzlock) {
+		pzLockOnlyUntil = 0;
 		pzLocked = true;
 		sendIcons();
 	}
@@ -5044,14 +5179,21 @@ size_t Player::getLastIndex() const {
 }
 
 uint32_t Player::getItemTypeCount(uint16_t itemId, int32_t subType /*= -1*/) const {
+	return getItemTypeCount(itemId, subType, false, false);
+}
+
+uint32_t Player::getItemTypeCount(uint16_t itemId, int32_t subType, bool ignoreEquipped, bool ignoreStoreInbox) const {
 	uint32_t count = 0;
 	for (int32_t i = CONST_SLOT_FIRST; i <= CONST_SLOT_LAST; i++) {
+		if (ignoreStoreInbox && i == CONST_SLOT_STORE_INBOX) {
+			continue;
+		}
 		const auto &item = inventory[i];
 		if (!item) {
 			continue;
 		}
 
-		if (item->getID() == itemId) {
+		if (!ignoreEquipped && item->getID() == itemId) {
 			count += Item::countByType(item, subType);
 		}
 
@@ -5177,7 +5319,7 @@ void Player::stashContainer(const StashContainerList &itemDict) {
 	}
 }
 
-bool Player::removeItemOfType(uint16_t itemId, uint32_t amount, int32_t subType, bool ignoreEquipped /* = false*/) const {
+bool Player::removeItemOfType(uint16_t itemId, uint32_t amount, int32_t subType, bool ignoreEquipped /* = false*/, bool ignoreStoreInbox /* = false*/) const {
 	if (amount == 0) {
 		return true;
 	}
@@ -5186,44 +5328,33 @@ bool Player::removeItemOfType(uint16_t itemId, uint32_t amount, int32_t subType,
 
 	uint32_t count = 0;
 	for (int32_t i = CONST_SLOT_FIRST; i <= CONST_SLOT_LAST; i++) {
+		if (ignoreStoreInbox && i == CONST_SLOT_STORE_INBOX) {
+			continue;
+		}
 		const auto &item = inventory[i];
 		if (!item) {
 			continue;
 		}
 
 		if (!ignoreEquipped && item->getID() == itemId) {
-			const uint32_t itemCount = Item::countByType(item, subType);
-			if (itemCount == 0) {
-				continue;
-			}
-
-			itemList.emplace_back(item);
-
-			count += itemCount;
+			count += appendMatchingItem(item, itemId, subType, itemList);
 			if (count >= amount) {
 				g_game().internalRemoveItems(itemList, amount, Item::items[itemId].stackable);
 				return true;
 			}
-		} else if (const auto &container = item->getContainer()) {
-			for (ContainerIterator it = container->iterator(); it.hasNext(); it.advance()) {
-				const auto &containerItem = *it;
-				if (containerItem->getID() == itemId) {
-					const uint32_t itemCount = Item::countByType(containerItem, subType);
-					if (itemCount == 0) {
-						continue;
-					}
+			continue;
+		}
 
-					itemList.emplace_back(containerItem);
+		const auto &container = item->getContainer();
+		if (!container) {
+			continue;
+		}
 
-					count += itemCount;
-					const auto stackable = Item::items[itemId].stackable;
-					// If the amount of items in the backpack is equal to or greater than the amount
-					// It will remove items and stop the iteration
-					if (count >= amount) {
-						g_game().internalRemoveItems(itemList, amount, stackable);
-						return true;
-					}
-				}
+		for (ContainerIterator it = container->iterator(); it.hasNext(); it.advance()) {
+			count += appendMatchingItem(*it, itemId, subType, itemList);
+			if (count >= amount) {
+				g_game().internalRemoveItems(itemList, amount, Item::items[itemId].stackable);
+				return true;
 			}
 		}
 	}
@@ -6122,6 +6253,14 @@ void Player::setSecureMode(bool mode) {
 	secureMode = mode;
 }
 
+void Player::setPvpMode(PvpMode_t mode) {
+	(void)m_pvpPlayer.setMode(mode);
+}
+
+PvpMode_t Player::getPvpMode() const {
+	return m_pvpPlayer.getMode();
+}
+
 Faction_t Player::getFaction() const {
 	return faction;
 }
@@ -6151,7 +6290,12 @@ void Player::onWalkComplete() {
 	}
 
 	if (walkTask) {
+		walkTask->setLane(DispatcherLane::PlayerAction);
+		walkTask->setProducerToken(getID());
 		walkTaskEvent = g_dispatcher().scheduleEvent(walkTask);
+		if (walkTaskEvent == 0) {
+			sendCancelMessage(RETURNVALUE_NOTPOSSIBLE);
+		}
 		walkTask = nullptr;
 	}
 }
@@ -6297,11 +6441,17 @@ void Player::onEndCondition(ConditionType_t type) {
 	const auto &conditionFight = getCondition(CONDITION_INFIGHT);
 	if (type == CONDITION_INFIGHT && !conditionFight) {
 		onIdleStatus();
-		pzLocked = false;
+		const bool hasPzLockOnly = pzLockOnlyUntil > OTSYS_TIME();
+		if (hasPzLockOnly) {
+			pzLocked = true;
+		} else {
+			pzLockOnlyUntil = 0;
+			pzLocked = false;
+		}
 		clearAttacked();
 		sendOpenPvpSituations();
 
-		if (getSkull() != SKULL_RED && getSkull() != SKULL_BLACK) {
+		if (!hasPzLockOnly && getSkull() != SKULL_RED && getSkull() != SKULL_BLACK) {
 			setSkull(SKULL_NONE);
 		}
 	}
@@ -6366,7 +6516,7 @@ void Player::onAttackedCreature(const std::shared_ptr<Creature> &target) {
 	}
 
 	const auto &targetPlayer = target->getPlayer();
-	if (targetPlayer && !isPartner(targetPlayer) && !isGuildMate(targetPlayer)) {
+	if (targetPlayer && !ExpertPvp::isEnabled() && !isPartner(targetPlayer) && !isGuildMate(targetPlayer)) {
 		if (!pzLocked && g_game().getWorldType() == WORLD_TYPE_PVP_ENFORCED) {
 			pzLocked = true;
 			sendIcons();
@@ -6483,7 +6633,7 @@ bool Player::onKilledPlayer(const std::shared_ptr<Player> &target, bool lastHit)
 				for (auto &kill : target->unjustifiedKills) {
 					if (kill.target == getGUID() && kill.unavenged) {
 						kill.unavenged = false;
-						attackedSet.erase(target->guid);
+						removeAttacked(target);
 						break;
 					}
 				}
@@ -6570,6 +6720,7 @@ bool Player::onKilledMonster(const std::shared_ptr<Monster> &monster) {
 		return false;
 	}
 	if (!monster->getSoulPit()) {
+		g_callbacks().executeCallback(EventCallback_t::playerOnKill, getPlayer(), monster);
 		addHuntingTaskKill(mType);
 		addBestiaryKill(mType);
 		addBosstiaryKill(mType);
@@ -7091,12 +7242,24 @@ bool Player::hasAttacked(const std::shared_ptr<Player> &attacked) const {
 	return attackedSet.contains(attacked->guid);
 }
 
+const phmap::flat_hash_set<uint32_t> &Player::getAttackedPlayerGuids() const {
+	return attackedSet;
+}
+
+const phmap::flat_hash_set<uint32_t> &Player::getAttackerPlayerGuids() const {
+	return attackerSet;
+}
+
 void Player::addAttacked(const std::shared_ptr<Player> &attacked) {
 	if (hasFlag(PlayerFlags_t::NotGainInFight) || !attacked || attacked == getPlayer()) {
 		return;
 	}
 
-	attackedSet.emplace(attacked->guid);
+	const auto [iterator, inserted] = attackedSet.emplace(attacked->guid);
+	(void)iterator;
+	if (inserted) {
+		(void)attacked->attackerSet.emplace(guid);
+	}
 }
 
 void Player::removeAttacked(const std::shared_ptr<Player> &attacked) {
@@ -7104,11 +7267,27 @@ void Player::removeAttacked(const std::shared_ptr<Player> &attacked) {
 		return;
 	}
 
-	attackedSet.erase(attacked->guid);
+	if (attackedSet.erase(attacked->guid) == 0) {
+		return;
+	}
+
+	(void)attacked->attackerSet.erase(guid);
+	if (ExpertPvp::isEnabled()) {
+		ExpertPvp::refreshVisibleSituationMarks(static_self_cast<Player>(), attacked);
+	}
 }
 
 void Player::clearAttacked() {
+	const bool shouldRefreshExpertMarks = ExpertPvp::isEnabled() && !attackedSet.empty();
+	for (const auto attackedGuid : attackedSet) {
+		if (const auto &attacked = g_game().getPlayerByGUID(attackedGuid)) {
+			(void)attacked->attackerSet.erase(guid);
+		}
+	}
 	attackedSet.clear();
+	if (shouldRefreshExpertMarks) {
+		ExpertPvp::refreshAllVisibleSituationMarks();
+	}
 }
 
 void Player::addUnjustifiedDead(const std::shared_ptr<Player> &attacked) {
@@ -7220,7 +7399,7 @@ double Player::getLostPercent() const {
 		return std::max<int32_t>(0, deathLosePercent) / 100.;
 	}
 
-	bool isRetro = g_configManager().getBoolean(TOGGLE_SERVER_IS_RETRO);
+	bool isRetro = ExpertPvp::isRetroPvpWorldType();
 	const auto factor = (isRetro ? 6.31 : 8);
 	double percentReduction = (blessingCount * factor) / 100.;
 
@@ -8036,7 +8215,7 @@ bool Player::addOfflineTrainingTries(skills_t skill, uint64_t tries) {
 			std::ostringstream ss;
 			ss << "You advanced to magic level " << magLevel << '.';
 			sendTextMessage(MESSAGE_EVENT_ADVANCE, ss.str());
-			sendTakeScreenshot(SCREENSHOT_TYPE_SKILLUP);
+			sendTakeScreenshot(SCREENSHOT_TYPE_SKILLUP, static_cast<uint8_t>(getCipbiaSkill(SKILL_MAGLEVEL)), magLevel);
 		}
 
 		uint8_t newPercent;
@@ -8096,7 +8275,7 @@ bool Player::addOfflineTrainingTries(skills_t skill, uint64_t tries) {
 			if (skill == SKILL_LEVEL) {
 				sendTakeScreenshot(SCREENSHOT_TYPE_LEVELUP);
 			} else {
-				sendTakeScreenshot(SCREENSHOT_TYPE_SKILLUP);
+				sendTakeScreenshot(SCREENSHOT_TYPE_SKILLUP, static_cast<uint8_t>(getCipbiaSkill(skill)), skills[skill].level);
 			}
 		}
 
@@ -8408,9 +8587,9 @@ void Player::sendOpenStash(bool isNpc) const {
 	}
 }
 
-void Player::sendTakeScreenshot(Screenshot_t screenshotType) const {
+void Player::sendTakeScreenshot(Screenshot_t screenshotType, uint8_t skillId, uint16_t skillLevel, const std::string &achievementName, uint16_t raceId, uint8_t bestiaryStep) const {
 	if (client) {
-		client->sendTakeScreenshot(screenshotType);
+		client->sendTakeScreenshot(screenshotType, skillId, skillLevel, achievementName, raceId, bestiaryStep);
 	}
 }
 
@@ -8713,6 +8892,12 @@ void Player::sendCreatureSquare(const std::shared_ptr<Creature> &creature, Squar
 	}
 }
 
+void Player::sendCreatureMark(const std::shared_ptr<Creature> &creature, CreatureMark_t mark) const {
+	if (client) {
+		client->sendCreatureMark(creature, mark);
+	}
+}
+
 void Player::sendCreatureChangeOutfit(const std::shared_ptr<Creature> &creature, const Outfit_t &outfit) const {
 	if (client) {
 		client->sendCreatureOutfit(creature, outfit);
@@ -8764,6 +8949,64 @@ void Player::sendCreatureLight(const std::shared_ptr<Creature> &creature) const 
 void Player::sendCreatureIcon(const std::shared_ptr<Creature> &creature) const {
 	if (client && !client->oldProtocol) {
 		client->sendCreatureIcon(creature);
+	}
+}
+
+bool Player::setRaceIconOverlay(uint16_t raceId, CreatureIconModifications_t icon, bool enabled) {
+	if (raceId == 0 || icon == CreatureIconModifications_t::None || !magic_enum::enum_contains(icon)) {
+		return false;
+	}
+
+	if (enabled) {
+		return m_raceIconOverlays[raceId].insert(icon).second;
+	}
+
+	const auto raceIt = m_raceIconOverlays.find(raceId);
+	if (raceIt == m_raceIconOverlays.end() || raceIt->second.erase(icon) == 0) {
+		return false;
+	}
+	if (raceIt->second.empty()) {
+		static_cast<void>(m_raceIconOverlays.erase(raceIt));
+	}
+	return true;
+}
+
+bool Player::clearRaceIconOverlays(CreatureIconModifications_t icon) {
+	if (icon == CreatureIconModifications_t::None || !magic_enum::enum_contains(icon)) {
+		return false;
+	}
+
+	bool changed = false;
+	for (auto &[_, overlays] : m_raceIconOverlays) {
+		changed = overlays.erase(icon) > 0 || changed;
+	}
+	static_cast<void>(std::erase_if(m_raceIconOverlays, [](const auto &entry) {
+		return entry.second.empty();
+	}));
+	return changed;
+}
+
+std::vector<CreatureIcon> Player::getRaceIconOverlays(uint16_t raceId) const {
+	std::vector<CreatureIcon> icons;
+	const auto raceIt = m_raceIconOverlays.find(raceId);
+	if (raceIt == m_raceIconOverlays.end()) {
+		return icons;
+	}
+
+	icons.reserve(raceIt->second.size());
+	for (const auto icon : raceIt->second) {
+		icons.push_back(CreatureIcon { icon });
+	}
+	return icons;
+}
+
+void Player::refreshVisibleCreatureIcons() const {
+	if (!client || client->oldProtocol) {
+		return;
+	}
+
+	for (const auto &creature : Spectators().find<Creature>(getPosition(), false, MAP_MAX_CLIENT_VIEW_PORT_X, MAP_MAX_CLIENT_VIEW_PORT_X, MAP_MAX_CLIENT_VIEW_PORT_Y, MAP_MAX_CLIENT_VIEW_PORT_Y)) {
+		sendCreatureIcon(creature);
 	}
 }
 
@@ -9115,6 +9358,7 @@ void Player::setGuild(const std::shared_ptr<Guild> &newGuild) {
 		return;
 	}
 
+	const auto oldGuild = guild;
 	if (guild) {
 		guild->removeMember(static_self_cast<Player>());
 		guild = nullptr;
@@ -9126,12 +9370,19 @@ void Player::setGuild(const std::shared_ptr<Guild> &newGuild) {
 	if (newGuild) {
 		const auto &rank = newGuild->getRankByLevel(1);
 		if (!rank) {
+			if (oldGuild != guild) {
+				ExpertPvp::refreshAllVisibleSituationMarks();
+			}
 			return;
 		}
 
 		guild = newGuild;
 		guildRank = rank;
 		newGuild->addMember(static_self_cast<Player>());
+	}
+
+	if (oldGuild != guild) {
+		ExpertPvp::refreshAllVisibleSituationMarks();
 	}
 }
 
@@ -10300,7 +10551,14 @@ void Player::initializeTaskHunting() {
 		}
 	}
 
-	if (client && g_configManager().getBoolean(TASK_HUNTING_ENABLED) && !client->oldProtocol) {
+	const auto* protocolProfile = client ? client->getProtocolProfile() : nullptr;
+	const bool usesOfficialTaskboardPackets = protocolProfile
+		&& protocolProfile->hasFeature(ProtocolFeature::OfficialTaskboardPackets);
+	const bool canSendLegacyTaskHuntingBaseData = client
+		&& g_configManager().getBoolean(TASK_HUNTING_ENABLED)
+		&& !client->oldProtocol
+		&& !usesOfficialTaskboardPackets;
+	if (canSendLegacyTaskHuntingBaseData) {
 		auto buffer = g_ioprey().getTaskHuntingBaseDate();
 		client->writeToOutputBuffer(buffer);
 	}
@@ -11008,7 +11266,16 @@ void Player::triggerTranscendence() {
 			},
 			__FUNCTION__
 		);
-		[[maybe_unused]] auto eventId = g_dispatcher().scheduleEvent(task);
+		task->setLane(DispatcherLane::PlayerAction);
+		task->setProducerToken(getID());
+		auto eventId = g_dispatcher().scheduleEvent(task);
+		if (eventId == 0) {
+			task->setLane(DispatcherLane::Maintenance);
+			eventId = g_dispatcher().scheduleEvent(task);
+			if (eventId == 0) {
+				g_logger().warn("[Player::triggerTranscendence] Failed to schedule the post-transcendence refresh for player {}", getName());
+			}
+		}
 
 		wheel().sendGiftOfLifeCooldown();
 		g_game().reloadCreature(getPlayer());
@@ -11329,10 +11596,20 @@ void Player::forgeTransferItemTier(ForgeAction_t actionType, uint16_t donorItemI
 		sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
 		return;
 	}
+	if (!convergence && donorItem->getTier() == 0) {
+		g_logger().error("[{}] Player {} tried to transfer a tier-0 donor item", __FUNCTION__, getName());
+		sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
+		return;
+	}
 
 	const auto &receiveItem = getForgeItemFromId(receiveItemId, 0, donorItem);
 	if (!receiveItem) {
 		g_logger().error("[Log 2] Player with name {} failed to transfer item with id {}", getName(), receiveItemId);
+		sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
+		return;
+	}
+	if (donorItem->getClassification() != receiveItem->getClassification()) {
+		g_logger().error("[{}] Player {} tried to transfer item classification {} to classification {}", __FUNCTION__, getName(), donorItem->getClassification(), receiveItem->getClassification());
 		sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
 		return;
 	}
@@ -11354,15 +11631,17 @@ void Player::forgeTransferItemTier(ForgeAction_t actionType, uint16_t donorItemI
 			continue;
 		}
 		hasMatchingClassification = true;
-		const uint8_t toTier = convergence ? donorItem->getTier() : donorItem->getTier() - 1;
-		if (!itemClassification->tiers.contains(toTier)) {
-			g_logger().error("[{}] Failed to find tier {} for item {} in classification {}", __FUNCTION__, toTier, donorItem->getClassification(), itemClassification->id);
+		const uint8_t donorTier = donorItem->getTier();
+		const uint8_t toTier = convergence ? donorTier : donorTier - 1;
+		if (!itemClassification->tiers.contains(toTier) || !itemClassification->tiers.contains(donorTier)) {
+			g_logger().error("[{}] Failed to find donor tier {} or result tier {} for item {} in classification {}", __FUNCTION__, donorTier, toTier, donorItem->getClassification(), itemClassification->id);
 			sendForgeError(RETURNVALUE_CONTACTADMINISTRATOR);
 			return;
 		}
-		const auto &tierPrices = itemClassification->tiers.at(toTier);
-		cost = convergence ? tierPrices.convergenceTransferPrice : tierPrices.regularPrice;
-		coresAmount = tierPrices.corePrice;
+		const auto &resultTierPrices = itemClassification->tiers.at(toTier);
+		const auto &donorTierPrices = itemClassification->tiers.at(donorTier);
+		cost = convergence ? resultTierPrices.convergenceTransferPrice : donorTierPrices.regularPrice;
+		coresAmount = resultTierPrices.corePrice;
 		break;
 	}
 	if (!hasMatchingClassification) {
@@ -12368,12 +12647,15 @@ bool Player::canAutoWalk(const Position &toPosition, const std::function<void()>
 		// Check if can walk to the toPosition and send event to use function
 		std::vector<Direction> listDir;
 		if (getPathTo(toPosition, listDir, 0, 1, true, true)) {
-			g_dispatcher().addEvent([creatureId = getID(), listDir] { g_game().playerAutoWalk(creatureId, listDir); }, __FUNCTION__);
+			if (!g_game().queuePlayerAutoWalk(getID(), std::move(listDir))) {
+				return true;
+			}
 			const auto &task = createPlayerTask(delay, function, __FUNCTION__);
 			setNextWalkActionTask(task);
 			return true;
 		} else {
 			sendCancelMessage(RETURNVALUE_THEREISNOWAY);
+			return true;
 		}
 	}
 	return false;
@@ -13019,15 +13301,17 @@ Virtue_t Player::getVirtue() const {
 	return virtue;
 }
 
-void Player::setVirtue(Virtue_t newVirtue) {
+void Player::setVirtue(Virtue_t newVirtue, bool notifyClient /* = true */) {
 	if (virtue == newVirtue) {
 		return;
 	}
 
 	virtue = newVirtue;
 
-	sendSkills();
-	sendMonkData(MonkData_t::Virtue, enumToValue(virtue));
+	if (notifyClient) {
+		sendSkills();
+		sendMonkData(MonkData_t::Virtue, enumToValue(virtue));
+	}
 }
 
 void Player::setSerene(bool b, int32_t ticks /* = -1 */) {
