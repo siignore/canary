@@ -1,0 +1,121 @@
+MinimapResizeGrip < UIWidget
+  height: 6
+  draggable: true
+  background-color: #ffffff11
+  !tooltip: tr('Drag to resize the minimap')
+  $hover:
+    background-color: #ffffff33
+
+MarkerFilter < CheckBox
+  width: 88
+  height: 16
+  margin-bottom: 2
+
+MarkerRow < UIWidget
+  height: 30
+  focusable: true
+  background-color: alpha
+  $focus:
+    background-color: #ffffff22
+
+  UIWidget
+    id: icon
+    size: 11 11
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    phantom: true
+
+  Label
+    id: name
+    anchors.left: icon.right
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-left: 6
+    margin-top: 2
+    color: #DFDFDF
+    phantom: true
+
+  Label
+    id: detail
+    anchors.left: icon.right
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: 6
+    margin-bottom: 2
+    color: #8F8F8F
+    phantom: true
+
+MainWindow
+  id: markersWindow
+  !text: tr('Find places')
+  size: 420 470
+
+  TextEdit
+    id: searchText
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    !placeholder: tr('Search a city, NPC, depot...')
+
+  Panel
+    id: filterPanel
+    anchors.top: searchText.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6
+    height: 38
+    layout:
+      type: grid
+      cell-size: 125 18
+      flow: true
+
+  TextList
+    id: resultList
+    vertical-scrollbar: resultScrollBar
+    anchors.top: filterPanel.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: countLabel.top
+    margin-top: 6
+    margin-bottom: 6
+    padding: 1
+    focusable: false
+
+  VerticalScrollBar
+    id: resultScrollBar
+    anchors.top: resultList.top
+    anchors.bottom: resultList.bottom
+    anchors.right: resultList.right
+    step: 30
+    pixels-scroll: true
+
+  Label
+    id: countLabel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: closeButton.top
+    margin-bottom: 8
+    color: #8F8F8F
+
+  Button
+    id: showButton
+    !text: tr('Show on map')
+    width: 100
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+
+  Button
+    id: walkButton
+    !text: tr('Walk there')
+    width: 90
+    anchors.left: showButton.right
+    anchors.bottom: parent.bottom
+    margin-left: 6
+
+  Button
+    id: closeButton
+    !text: tr('Close')
+    width: 64
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom

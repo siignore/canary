@@ -1,0 +1,12 @@
+Module
+  name: game_mapmarkers
+  description: Full world minimap, place markers, place search and a resizable minimap (Canary fork)
+  author: Canary fork
+  website: https://github.com/siignore/canary
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1003
+  dependencies: [ game_interface, game_mainpanel, game_minimap ]
+  scripts: [ game_mapmarkers ]
+  @onLoad: init()
+  @onUnload: terminate()

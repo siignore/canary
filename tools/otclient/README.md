@@ -51,3 +51,28 @@ Some stock OTClient modules assume the classic vocations. Apply these from the O
 | Patch | Fixes |
 |---|---|
 | `game_proficiency-classless.patch` | Weapon Proficiency showed "Perks are inactive because you don't meet the requirements to use this weapon" for the classless Adventurer (client vocation 0). Perks were always active on the server; only the client's vocation check was wrong. |
+
+## game_mapmarkers — full world map, place markers and search
+
+- Loads a fully revealed minimap generated from the server map, so every area shows on the minimap and
+  the Cyclopedia/fullscreen map from the start, and click-to-walk works anywhere within 250 squares.
+- Marks temples, depots, banks, boats, shops and crafting stations (toggle each category in the window).
+- **Find places** (Ctrl+Shift+M or its main panel button): search by name, then **Show on map**
+  (fullscreen map centred there) or **Walk there**.
+- The HUD minimap can be made taller by dragging the strip at its bottom edge, and zooms further out.
+
+### Generate the map data
+
+Run after every map change, from the server repository root (takes about a minute):
+
+```
+python tools/minimap/generate_minimap.py --out-dir <otclient>/data
+```
+
+It writes `minimap.otmm` (OTMM v1, ~4 MB) and `map_markers.json` from `data-otservbr-global/world/otservbr.otbm`,
+`data/items/appearances.dat` (automap colours, ground speed, blocking flags), the NPC spawn file and the NPC
+scripts (`profession = "banker" | "trader" | "sailor"`). Ship both files in the client's `data/` folder.
+
+### Install
+
+Copy the `game_mapmarkers` folder into OTClient's `mods/` folder and restart OTClient.
