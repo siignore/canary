@@ -12352,6 +12352,17 @@ uint64_t Player::getItemCustomPrice(uint16_t itemId, bool buyPrice) const {
     return price;
 }
 
+uint32_t Player::getFreeBackpackSlots() const {
+	const auto &backpack = getBackpack();
+	if (!backpack) {
+		return 0;
+	}
+
+	const auto counter = std::max<uint32_t>(0, backpack->getFreeSlots());
+
+	return counter;
+}
+
 bool Player::canAutoWalk(const Position &toPosition, const std::function<void()> &function, uint32_t delay) {
 	if (!Position::areInRange<1, 1>(getPosition(), toPosition)) {
 		// Check if can walk to the toPosition and send event to use function

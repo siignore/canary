@@ -32,8 +32,31 @@ add_subdirectory(security)
 add_subdirectory(server)
 add_subdirectory(utils)
 
-# Link protobuf to the core target
+target_sources(
+    ${CORE_TARGET_NAME}
+    PRIVATE canary_server.cpp
+)
+
+# Packages not pre-loaded by BaseConfig
+find_package(fmt CONFIG REQUIRED)
+find_package(spdlog CONFIG REQUIRED)
+find_package(pugixml CONFIG REQUIRED)
+find_package(CURL CONFIG REQUIRED)
+find_package(MbedTLS CONFIG REQUIRED)
+find_package(unofficial-argon2 CONFIG REQUIRED)
+
+# Link protobuf and external dependencies to the core target
 target_link_libraries(
     ${CORE_TARGET_NAME}
     PUBLIC protobuf
+           LuaJIT::LuaJIT
+           MySQL::MySQL
+           CURL::libcurl
+           ZLIB::ZLIB
+           fmt::fmt
+           pugixml::pugixml
+           spdlog::spdlog
+           unofficial::argon2::libargon2
+           Threads::Threads
+    PRIVATE MbedTLS::mbedcrypto
 )

@@ -1,0 +1,5 @@
+# Local override: expose MariaDB to the host so a natively compiled canary.exe can connect.
+services:
+  db:
+    ports:
+      - '3306:3306'
